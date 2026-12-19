@@ -180,7 +180,7 @@ html:not([lang="en"]) .en-only{display:none!important}html[lang="en"] .es-only{d
 .vid.land video{width:100%;height:auto;display:block;object-fit:contain}
 .ads-pin{position:relative}
 .ads-stage{position:relative}
-.ads-grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ads-grid{position:relative;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .ads-grid::-webkit-scrollbar{display:none}
 .ads-grid .ad-card{flex:0 0 min(260px,72vw);scroll-snap-align:start}
 .ads-nav{position:absolute;top:42%;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.75);color:#e8c872;font-size:26px;line-height:1;cursor:pointer;padding:0}
@@ -671,18 +671,26 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)})
  if(!pin||!grid) return;
  var prev=pin.querySelector('.prev'), next=pin.querySelector('.next');
  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var mouse=window.matchMedia&&window.matchMedia('(pointer: fine)').matches;
  var canTimeline=!!(window.CSS&&CSS.supports&&CSS.supports('animation-timeline: view()'));
  function cardStep(){var c=grid.querySelector('.ad-card');return (c?c.getBoundingClientRect().width:280)+14;}
  if(prev) prev.addEventListener('click',function(){grid.scrollBy({left:-cardStep(),behavior:'smooth'});});
  if(next) next.addEventListener('click',function(){grid.scrollBy({left:cardStep(),behavior:'smooth'});});
- function shift(){return Math.max(0,grid.scrollWidth-document.documentElement.clientWidth);}
+ function shift(){
+   var cards=grid.querySelectorAll('.ad-card'); if(!cards.length) return 0;
+   var last=cards[cards.length-1];
+   var t=grid.style.transform; grid.style.transform='none';
+   var right=last.getBoundingClientRect().right;
+   grid.style.transform=t;
+   return Math.max(0,right-(document.documentElement.clientWidth-24));
+ }
  function layout(){pin.style.height=(window.innerHeight+shift())+'px';}
  function onScroll(){
    var total=pin.offsetHeight-window.innerHeight; if(total<=0) return;
    var p=Math.min(1,Math.max(0,-pin.getBoundingClientRect().top/total));
    grid.style.transform='translate3d('+(-p*shift())+'px,0,0)';
  }
- if(canTimeline && !reduce){
+ if(canTimeline && !reduce && mouse){
    document.documentElement.classList.add('ugc-pin');
    layout(); onScroll();
    window.addEventListener('scroll',onScroll,{passive:true});
